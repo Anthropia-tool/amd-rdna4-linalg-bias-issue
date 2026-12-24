@@ -1,0 +1,425 @@
+;
+; Note: shader requires additional functionality:
+;       Use native low precision
+;       Linear Algebra
+;
+;
+; Input signature:
+;
+; Name                 Index   Mask Register SysValue  Format   Used
+; -------------------- ----- ------ -------- -------- ------- ------
+; no parameters
+;
+; Output signature:
+;
+; Name                 Index   Mask Register SysValue  Format   Used
+; -------------------- ----- ------ -------- -------- ------- ------
+; no parameters
+; shader hash: 2202c52417ef60551e79bf65cdf2bd04
+;
+; Pipeline Runtime Information: 
+;
+;PSVRuntimeInfo:
+; Compute Shader
+; NumThreads=(64,1,1)
+; NumBytesGroupSharedMemory: 0
+; MinimumExpectedWaveLaneCount: 0
+; MaximumExpectedWaveLaneCount: 4294967295
+; UsesViewID: false
+; SigInputElements: 0
+; SigOutputElements: 0
+; SigPatchConstOrPrimElements: 0
+; SigInputVectors: 0
+; SigOutputVectors[0]: 0
+; SigOutputVectors[1]: 0
+; SigOutputVectors[2]: 0
+; SigOutputVectors[3]: 0
+; EntryFunctionName: A_BufferBias32
+; LinAlgRuntimeInfoPresent: true
+;
+;
+; Buffer Definitions:
+;
+; Resource bind info for biasData
+; {
+;
+;   float $Element;                                   ; Offset:    0 Size:     4
+;
+; }
+;
+; Resource bind info for output
+; {
+;
+;   float $Element;                                   ; Offset:    0 Size:     4
+;
+; }
+;
+;
+; Resource Bindings:
+;
+; Name                                 Type  Format         Dim      ID      HLSL Bind  Count
+; ------------------------------ ---------- ------- ----------- ------- -------------- ------
+; matrixData                        texture    byte         r/o      T0             t0     1
+; biasData                          texture  struct         r/o      T1             t1     1
+; output                                UAV  struct         r/w      U0             u0     1
+;
+target datalayout = "e-m:e-p:32:32-i1:32-i8:8-i16:16-i32:32-i64:64-f16:16-f32:32-f64:64-n8:16:32:64"
+target triple = "dxil-ms-dx"
+
+%dx.types.Handle = type { i8* }
+%dx.types.ResBind = type { i32, i32, i32, i8 }
+%dx.types.ResourceProperties = type { i32, i32 }
+%dx.types.ResRet.f32 = type { float, float, float, float, i32 }
+%dx.types.LinAlgMatrixC8M32N16U0S0 = type { i8* }
+%struct.ByteAddressBuffer = type { i32 }
+%"class.StructuredBuffer<float>" = type { float }
+%"class.RWStructuredBuffer<float>" = type { float }
+
+define void @A_BufferBias32() {
+  %1 = call %dx.types.Handle @dx.op.createHandleFromBinding(i32 217, %dx.types.ResBind { i32 0, i32 0, i32 0, i8 1 }, i32 0, i1 false)  ; CreateHandleFromBinding(bind,index,nonUniformIndex)
+  %2 = call %dx.types.Handle @dx.op.createHandleFromBinding(i32 217, %dx.types.ResBind { i32 1, i32 1, i32 0, i8 0 }, i32 1, i1 false)  ; CreateHandleFromBinding(bind,index,nonUniformIndex)
+  %3 = call %dx.types.Handle @dx.op.createHandleFromBinding(i32 217, %dx.types.ResBind zeroinitializer, i32 0, i1 false)  ; CreateHandleFromBinding(bind,index,nonUniformIndex)
+  %4 = call i32 @dx.op.threadIdInGroup.i32(i32 95, i32 0)  ; ThreadIdInGroup(component)
+  %5 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %2, %dx.types.ResourceProperties { i32 12, i32 4 })  ; AnnotateHandle(res,props)  resource: StructuredBuffer<stride=4>
+  %6 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 0, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %7 = extractvalue %dx.types.ResRet.f32 %6, 0
+  %8 = fptrunc float %7 to half
+  %9 = insertelement <32 x half> undef, half %8, i32 0
+  %10 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 1, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %11 = extractvalue %dx.types.ResRet.f32 %10, 0
+  %12 = fptrunc float %11 to half
+  %13 = insertelement <32 x half> %9, half %12, i32 1
+  %14 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 2, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %15 = extractvalue %dx.types.ResRet.f32 %14, 0
+  %16 = fptrunc float %15 to half
+  %17 = insertelement <32 x half> %13, half %16, i32 2
+  %18 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 3, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %19 = extractvalue %dx.types.ResRet.f32 %18, 0
+  %20 = fptrunc float %19 to half
+  %21 = insertelement <32 x half> %17, half %20, i32 3
+  %22 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 4, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %23 = extractvalue %dx.types.ResRet.f32 %22, 0
+  %24 = fptrunc float %23 to half
+  %25 = insertelement <32 x half> %21, half %24, i32 4
+  %26 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 5, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %27 = extractvalue %dx.types.ResRet.f32 %26, 0
+  %28 = fptrunc float %27 to half
+  %29 = insertelement <32 x half> %25, half %28, i32 5
+  %30 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 6, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %31 = extractvalue %dx.types.ResRet.f32 %30, 0
+  %32 = fptrunc float %31 to half
+  %33 = insertelement <32 x half> %29, half %32, i32 6
+  %34 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 7, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %35 = extractvalue %dx.types.ResRet.f32 %34, 0
+  %36 = fptrunc float %35 to half
+  %37 = insertelement <32 x half> %33, half %36, i32 7
+  %38 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 8, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %39 = extractvalue %dx.types.ResRet.f32 %38, 0
+  %40 = fptrunc float %39 to half
+  %41 = insertelement <32 x half> %37, half %40, i32 8
+  %42 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 9, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %43 = extractvalue %dx.types.ResRet.f32 %42, 0
+  %44 = fptrunc float %43 to half
+  %45 = insertelement <32 x half> %41, half %44, i32 9
+  %46 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 10, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %47 = extractvalue %dx.types.ResRet.f32 %46, 0
+  %48 = fptrunc float %47 to half
+  %49 = insertelement <32 x half> %45, half %48, i32 10
+  %50 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 11, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %51 = extractvalue %dx.types.ResRet.f32 %50, 0
+  %52 = fptrunc float %51 to half
+  %53 = insertelement <32 x half> %49, half %52, i32 11
+  %54 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 12, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %55 = extractvalue %dx.types.ResRet.f32 %54, 0
+  %56 = fptrunc float %55 to half
+  %57 = insertelement <32 x half> %53, half %56, i32 12
+  %58 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 13, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %59 = extractvalue %dx.types.ResRet.f32 %58, 0
+  %60 = fptrunc float %59 to half
+  %61 = insertelement <32 x half> %57, half %60, i32 13
+  %62 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 14, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %63 = extractvalue %dx.types.ResRet.f32 %62, 0
+  %64 = fptrunc float %63 to half
+  %65 = insertelement <32 x half> %61, half %64, i32 14
+  %66 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 15, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %67 = extractvalue %dx.types.ResRet.f32 %66, 0
+  %68 = fptrunc float %67 to half
+  %69 = insertelement <32 x half> %65, half %68, i32 15
+  %70 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 16, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %71 = extractvalue %dx.types.ResRet.f32 %70, 0
+  %72 = fptrunc float %71 to half
+  %73 = insertelement <32 x half> %69, half %72, i32 16
+  %74 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 17, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %75 = extractvalue %dx.types.ResRet.f32 %74, 0
+  %76 = fptrunc float %75 to half
+  %77 = insertelement <32 x half> %73, half %76, i32 17
+  %78 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 18, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %79 = extractvalue %dx.types.ResRet.f32 %78, 0
+  %80 = fptrunc float %79 to half
+  %81 = insertelement <32 x half> %77, half %80, i32 18
+  %82 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 19, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %83 = extractvalue %dx.types.ResRet.f32 %82, 0
+  %84 = fptrunc float %83 to half
+  %85 = insertelement <32 x half> %81, half %84, i32 19
+  %86 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 20, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %87 = extractvalue %dx.types.ResRet.f32 %86, 0
+  %88 = fptrunc float %87 to half
+  %89 = insertelement <32 x half> %85, half %88, i32 20
+  %90 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 21, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %91 = extractvalue %dx.types.ResRet.f32 %90, 0
+  %92 = fptrunc float %91 to half
+  %93 = insertelement <32 x half> %89, half %92, i32 21
+  %94 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 22, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %95 = extractvalue %dx.types.ResRet.f32 %94, 0
+  %96 = fptrunc float %95 to half
+  %97 = insertelement <32 x half> %93, half %96, i32 22
+  %98 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 23, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %99 = extractvalue %dx.types.ResRet.f32 %98, 0
+  %100 = fptrunc float %99 to half
+  %101 = insertelement <32 x half> %97, half %100, i32 23
+  %102 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %5, i32 24, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %103 = extractvalue %dx.types.ResRet.f32 %102, 0
+  %104 = fptrunc float %103 to half
+  %105 = insertelement <32 x half> %101, half %104, i32 24
+  %106 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %2, %dx.types.ResourceProperties { i32 12, i32 4 })  ; AnnotateHandle(res,props)  resource: StructuredBuffer<stride=4>
+  %107 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 25, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %108 = extractvalue %dx.types.ResRet.f32 %107, 0
+  %109 = fptrunc float %108 to half
+  %110 = insertelement <32 x half> %105, half %109, i32 25
+  %111 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 26, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %112 = extractvalue %dx.types.ResRet.f32 %111, 0
+  %113 = fptrunc float %112 to half
+  %114 = insertelement <32 x half> %110, half %113, i32 26
+  %115 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 27, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %116 = extractvalue %dx.types.ResRet.f32 %115, 0
+  %117 = fptrunc float %116 to half
+  %118 = insertelement <32 x half> %114, half %117, i32 27
+  %119 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 28, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %120 = extractvalue %dx.types.ResRet.f32 %119, 0
+  %121 = fptrunc float %120 to half
+  %122 = insertelement <32 x half> %118, half %121, i32 28
+  %123 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 29, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %124 = extractvalue %dx.types.ResRet.f32 %123, 0
+  %125 = fptrunc float %124 to half
+  %126 = insertelement <32 x half> %122, half %125, i32 29
+  %127 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 30, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %128 = extractvalue %dx.types.ResRet.f32 %127, 0
+  %129 = fptrunc float %128 to half
+  %130 = insertelement <32 x half> %126, half %129, i32 30
+  %131 = call %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32 139, %dx.types.Handle %106, i32 31, i32 0, i8 1, i32 4)  ; RawBufferLoad(srv,index,elementOffset,mask,alignment)
+  %132 = extractvalue %dx.types.ResRet.f32 %131, 0
+  %133 = fptrunc float %132 to half
+  %134 = insertelement <32 x half> %130, half %133, i32 31
+  %135 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %3, %dx.types.ResourceProperties { i32 11, i32 0 })  ; AnnotateHandle(res,props)  resource: ByteAddressBuffer
+  %136 = call %dx.types.LinAlgMatrixC8M32N16U0S0 @dx.op.linAlgMatrixLoadFromDescriptor.mC8M32N16U0S0(i32 325, %dx.types.Handle %135, i32 0, i32 32, i32 0, i32 128)  ; LinAlgMatrixLoadFromDescriptor(handle,offset,stride,layout,align)
+  %137 = call <32 x half> @dx.op.linAlgMatVecMulAdd.v32f16.mC8M32N16U0S0.v16f16.v32f16(i32 337, %dx.types.LinAlgMatrixC8M32N16U0S0 %136, i1 true, <16 x half> <half 0xHC000, half 0xHBC00, half 0xH0000, half 0xH3C00, half 0xH4000, half 0xHC000, half 0xHBC00, half 0xH0000, half 0xH3C00, half 0xH4000, half 0xHC000, half 0xHBC00, half 0xH0000, half 0xH3C00, half 0xH4000, half 0xHC000>, i32 8, <32 x half> %134)  ; LinAlgMatVecMulAdd(matrix,isOutputSigned,inputVector,inputInterpretation,biasVector)
+  %138 = extractelement <32 x half> %137, i32 0
+  %139 = fpext half %138 to float
+  %140 = shl i32 %4, 5
+  %141 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %141, i32 %140, i32 0, float %139, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %142 = extractelement <32 x half> %137, i32 1
+  %143 = fpext half %142 to float
+  %144 = or i32 %140, 1
+  %145 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %145, i32 %144, i32 0, float %143, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %146 = extractelement <32 x half> %137, i32 2
+  %147 = fpext half %146 to float
+  %148 = or i32 %140, 2
+  %149 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %149, i32 %148, i32 0, float %147, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %150 = extractelement <32 x half> %137, i32 3
+  %151 = fpext half %150 to float
+  %152 = or i32 %140, 3
+  %153 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %153, i32 %152, i32 0, float %151, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %154 = extractelement <32 x half> %137, i32 4
+  %155 = fpext half %154 to float
+  %156 = or i32 %140, 4
+  %157 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %157, i32 %156, i32 0, float %155, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %158 = extractelement <32 x half> %137, i32 5
+  %159 = fpext half %158 to float
+  %160 = or i32 %140, 5
+  %161 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %161, i32 %160, i32 0, float %159, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %162 = extractelement <32 x half> %137, i32 6
+  %163 = fpext half %162 to float
+  %164 = or i32 %140, 6
+  %165 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %165, i32 %164, i32 0, float %163, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %166 = extractelement <32 x half> %137, i32 7
+  %167 = fpext half %166 to float
+  %168 = or i32 %140, 7
+  %169 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %169, i32 %168, i32 0, float %167, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %170 = extractelement <32 x half> %137, i32 8
+  %171 = fpext half %170 to float
+  %172 = or i32 %140, 8
+  %173 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %173, i32 %172, i32 0, float %171, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %174 = extractelement <32 x half> %137, i32 9
+  %175 = fpext half %174 to float
+  %176 = or i32 %140, 9
+  %177 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %177, i32 %176, i32 0, float %175, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %178 = extractelement <32 x half> %137, i32 10
+  %179 = fpext half %178 to float
+  %180 = or i32 %140, 10
+  %181 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %181, i32 %180, i32 0, float %179, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %182 = extractelement <32 x half> %137, i32 11
+  %183 = fpext half %182 to float
+  %184 = or i32 %140, 11
+  %185 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %185, i32 %184, i32 0, float %183, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %186 = extractelement <32 x half> %137, i32 12
+  %187 = fpext half %186 to float
+  %188 = or i32 %140, 12
+  %189 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %189, i32 %188, i32 0, float %187, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %190 = extractelement <32 x half> %137, i32 13
+  %191 = fpext half %190 to float
+  %192 = or i32 %140, 13
+  %193 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %193, i32 %192, i32 0, float %191, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %194 = extractelement <32 x half> %137, i32 14
+  %195 = fpext half %194 to float
+  %196 = or i32 %140, 14
+  %197 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %197, i32 %196, i32 0, float %195, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %198 = extractelement <32 x half> %137, i32 15
+  %199 = fpext half %198 to float
+  %200 = or i32 %140, 15
+  %201 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %201, i32 %200, i32 0, float %199, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %202 = extractelement <32 x half> %137, i32 16
+  %203 = fpext half %202 to float
+  %204 = or i32 %140, 16
+  %205 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %205, i32 %204, i32 0, float %203, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %206 = extractelement <32 x half> %137, i32 17
+  %207 = fpext half %206 to float
+  %208 = or i32 %140, 17
+  %209 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %209, i32 %208, i32 0, float %207, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %210 = extractelement <32 x half> %137, i32 18
+  %211 = fpext half %210 to float
+  %212 = or i32 %140, 18
+  %213 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %213, i32 %212, i32 0, float %211, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %214 = extractelement <32 x half> %137, i32 19
+  %215 = fpext half %214 to float
+  %216 = or i32 %140, 19
+  %217 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %217, i32 %216, i32 0, float %215, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %218 = extractelement <32 x half> %137, i32 20
+  %219 = fpext half %218 to float
+  %220 = or i32 %140, 20
+  %221 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %221, i32 %220, i32 0, float %219, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %222 = extractelement <32 x half> %137, i32 21
+  %223 = fpext half %222 to float
+  %224 = or i32 %140, 21
+  %225 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %225, i32 %224, i32 0, float %223, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %226 = extractelement <32 x half> %137, i32 22
+  %227 = fpext half %226 to float
+  %228 = or i32 %140, 22
+  %229 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %229, i32 %228, i32 0, float %227, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %230 = extractelement <32 x half> %137, i32 23
+  %231 = fpext half %230 to float
+  %232 = or i32 %140, 23
+  %233 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %233, i32 %232, i32 0, float %231, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %234 = extractelement <32 x half> %137, i32 24
+  %235 = fpext half %234 to float
+  %236 = or i32 %140, 24
+  %237 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %237, i32 %236, i32 0, float %235, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %238 = extractelement <32 x half> %137, i32 25
+  %239 = fpext half %238 to float
+  %240 = or i32 %140, 25
+  %241 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %241, i32 %240, i32 0, float %239, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %242 = extractelement <32 x half> %137, i32 26
+  %243 = fpext half %242 to float
+  %244 = or i32 %140, 26
+  %245 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %245, i32 %244, i32 0, float %243, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %246 = extractelement <32 x half> %137, i32 27
+  %247 = fpext half %246 to float
+  %248 = or i32 %140, 27
+  %249 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %249, i32 %248, i32 0, float %247, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %250 = extractelement <32 x half> %137, i32 28
+  %251 = fpext half %250 to float
+  %252 = or i32 %140, 28
+  %253 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %253, i32 %252, i32 0, float %251, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %254 = extractelement <32 x half> %137, i32 29
+  %255 = fpext half %254 to float
+  %256 = or i32 %140, 29
+  %257 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %257, i32 %256, i32 0, float %255, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %258 = extractelement <32 x half> %137, i32 30
+  %259 = fpext half %258 to float
+  %260 = or i32 %140, 30
+  %261 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %261, i32 %260, i32 0, float %259, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  %262 = extractelement <32 x half> %137, i32 31
+  %263 = fpext half %262 to float
+  %264 = or i32 %140, 31
+  %265 = call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle %1, %dx.types.ResourceProperties { i32 4108, i32 4 })  ; AnnotateHandle(res,props)  resource: RWStructuredBuffer<stride=4>
+  call void @dx.op.rawBufferStore.f32(i32 140, %dx.types.Handle %265, i32 %264, i32 0, float %263, float undef, float undef, float undef, i8 1, i32 4)  ; RawBufferStore(uav,index,elementOffset,value0,value1,value2,value3,mask,alignment)
+  ret void
+}
+
+; Function Attrs: nounwind readnone
+declare i32 @dx.op.threadIdInGroup.i32(i32, i32) #0
+
+; Function Attrs: nounwind
+declare void @dx.op.rawBufferStore.f32(i32, %dx.types.Handle, i32, i32, float, float, float, float, i8, i32) #1
+
+; Function Attrs: nounwind readonly
+declare %dx.types.ResRet.f32 @dx.op.rawBufferLoad.f32(i32, %dx.types.Handle, i32, i32, i8, i32) #2
+
+; Function Attrs: nounwind
+declare %dx.types.LinAlgMatrixC8M32N16U0S0 @dx.op.linAlgMatrixLoadFromDescriptor.mC8M32N16U0S0(i32, %dx.types.Handle, i32, i32, i32, i32) #1
+
+; Function Attrs: nounwind
+declare <32 x half> @dx.op.linAlgMatVecMulAdd.v32f16.mC8M32N16U0S0.v16f16.v32f16(i32, %dx.types.LinAlgMatrixC8M32N16U0S0, i1, <16 x half>, i32, <32 x half>) #1
+
+; Function Attrs: nounwind readnone
+declare %dx.types.Handle @dx.op.annotateHandle(i32, %dx.types.Handle, %dx.types.ResourceProperties) #0
+
+; Function Attrs: nounwind readnone
+declare %dx.types.Handle @dx.op.createHandleFromBinding(i32, %dx.types.ResBind, i32, i1) #0
+
+attributes #0 = { nounwind readnone }
+attributes #1 = { nounwind }
+attributes #2 = { nounwind readonly }
+
+!dx.targetTypes = !{!0}
+!llvm.ident = !{!1}
+!dx.version = !{!2}
+!dx.valver = !{!2}
+!dx.shaderModel = !{!3}
+!dx.resources = !{!4}
+!dx.entryPoints = !{!11}
+
+!0 = !{%dx.types.LinAlgMatrixC8M32N16U0S0 undef, i32 8, i32 32, i32 16, i32 0, i32 0}
+!1 = !{!"dxcoob 1.10.2611.19 (b6a4228f9)"}
+!2 = !{i32 1, i32 10}
+!3 = !{!"cs", i32 6, i32 10}
+!4 = !{!5, !9, null, null}
+!5 = !{!6, !7}
+!6 = !{i32 0, %struct.ByteAddressBuffer* undef, !"", i32 0, i32 0, i32 1, i32 11, i32 0, null}
+!7 = !{i32 1, %"class.StructuredBuffer<float>"* undef, !"", i32 0, i32 1, i32 1, i32 12, i32 0, !8}
+!8 = !{i32 1, i32 4}
+!9 = !{!10}
+!10 = !{i32 0, %"class.RWStructuredBuffer<float>"* undef, !"", i32 0, i32 0, i32 1, i32 12, i1 false, i1 false, i1 false, !8}
+!11 = !{void ()* @A_BufferBias32, !"A_BufferBias32", null, !4, !12}
+!12 = !{i32 0, i64 2207621578800, i32 4, !13}
+!13 = !{i32 64, i32 1, i32 1}
