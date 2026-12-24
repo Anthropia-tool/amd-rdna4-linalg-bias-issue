@@ -20,7 +20,7 @@ Scope: seen with AMD's Windows driver. Linux is not tested: there, D3D12 program
 Mesa RADV driver, which has a different shader compiler, so the result may differ.
 
 Two earlier issues with the same API (F16 matrix with F32 result, incomplete thread blocks) are in a separate repository:
-https://github.com/Anthropia-tool/amd-linalg-repro
+https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue
 
 ## Run it
 

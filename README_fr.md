@@ -21,7 +21,7 @@ Portée : constaté avec le pilote Windows d'AMD. Linux n'est pas testé : les p
 le plus souvent, par le pilote Mesa RADV, dont le compilateur de shaders est différent ; le résultat peut donc changer.
 
 Deux défauts plus anciens de la même API (matrice F16 avec résultat F32, blocs de threads incomplets) sont dans un autre dépôt :
-https://github.com/Anthropia-tool/amd-linalg-repro
+https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue
 
 ## Lancer les cas
 
