@@ -7,11 +7,12 @@ Minimal repro for two driver issues with the retail HLSL LinAlg Matrix API (`dx/
 Both give plausible wrong values: no NaN, no error message, no device removal.
 
 - **Issue A: a constant bias is ignored.** `MultiplyAdd` with a bias known at compile time behaves as if the bias
-  were 0 when the matrix has 32 or 64 rows. With 16 rows it is correct.
+  were 0 when the matrix has 32 or 64 rows. With 16 rows it is correct, except with `[WaveSize(64)]`.
 - **Issue B: a bias added after `Multiply` is scrambled** when the result feeds a second matrix-vector product.
-  The error repeats every 32 threads.
+  The error repeats every 32 threads (every 64 with `[WaveSize(64)]`).
 
 **Rule that avoids both:** pass the bias to `MultiplyAdd`, and read it from a buffer or a constant buffer.
+With `[WaveSize(64)]`, the input vector must not be a compile-time constant either: see [WaveSize](#wavesize).
 
 Tested on: Radeon RX 9060 XT (RDNA4, 0x7590), AMD Software 26.20.12.04 (driver 32.0.32012.4004),
 Agility SDK 1.621.0, DXC 1.10.2611, Windows 11 (build 26300).
@@ -21,6 +22,10 @@ Mesa RADV driver, which has a different shader compiler, so the result may diffe
 
 Two earlier issues with the same API (F16 matrix with F32 result, incomplete thread blocks) are in a separate repository:
 https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue
+
+Issue B may be the same as a problem independently reported to AMD: a thread-scope `Multiply` result with its 8-element halves
+swapped between lanes 16 apart, when it also feeds a second `Multiply`
+([comment in intel/tsnc issue #10](https://github.com/intel/tsnc/issues/10#issuecomment-8047552344)).
 
 ## Run it
 
@@ -56,6 +61,43 @@ The products are right; only the bias is wrong. Within each group of 16 componen
 The half of the bias seems to be chosen by the thread index instead of the component index.
 With one evaluation per pixel, this gives a pattern that repeats every 32 pixels.
 
+## WaveSize
+
+Everything else in this file was measured without a `WaveSize` attribute: the driver then picks 32 (checked with
+`WaveGetLaneCount()`). Same GPU and driver, same groups of 64 active threads, wrong values per case (shader variants not
+included here):
+
+| case | no attribute or `[WaveSize(32)]` | `[WaveSize(64)]`, constant input | `[WaveSize(64)]`, non-constant input |
+|---|---|---|---|
+| `A_ConstantBias32` | 2048 of 2048 | 1984 of 2048 | 2048 of 2048 |
+| `A_ConstantBias16` | 0 of 1024 | **960 of 1024** | **1024 of 1024** |
+| `A_BufferBias32` | 0 of 2048 | **1856 of 2048** | 0 of 2048 |
+| `A_ConstantPlusZero32` | 0 of 2048 | **1856 of 2048** | 0 of 2048 |
+| `B_MultiplyThenAdd` | 992 of 1024 | 1024 of 1024 | 1024 of 1024 |
+| `B_MultiplyAdd` | 0 of 1024 | **1024 of 1024** | **1024 of 1024** |
+| `B_PlainLoops` | 0 of 1024 | **1024 of 1024** | 0 of 1024 |
+
+"Constant input" is the shader of this repository, where the input vector is itself a compile-time constant. "Non-constant input"
+adds a 0 read from a constant buffer to it. With 32, both give the same results.
+
+- `[WaveSize(32)]` changes nothing.
+- **Issue A is wider with 64:** the constant bias is also ignored with 16 rows, and a constant input vector is read as 0. That is why
+  the control cases fail too. `B_MultiplyAdd` stays wrong with a non-constant input because the bias of its second layer is a constant.
+- **Issue B has another pattern with 64:** it repeats every 64 threads, in slices of 4 components instead of 8. Each slice is repeated
+  four times to fill the 16 components:
+
+| threads | wave size 32: bias received | wave size 64: bias received |
+|---|---|---|
+| 0 to 15 | `b[0..7]`, twice | `b[0..3]`, four times |
+| 16 to 31 | `b[8..15]`, twice | `b[4..7]`, four times |
+| 32 to 47 | `b[0..7]`, twice | `b[8..11]`, four times |
+| 48 to 63 | `b[8..15]`, twice | `b[12..15]`, four times |
+
+In both cases, each block of 16 threads receives one slice of 256 / (wave size) components.
+
+With 64, the workaround was checked on one layer only: bias **and input** unknown to the compiler, bias passed to `MultiplyAdd`.
+A chain without any constant was not tested.
+
 ## Effect on a small network
 
 MLP 16 -> L -> L -> 16 (ReLU), random weights, 1920x1080 evaluations, all 16 outputs of every pixel compared with an
@@ -75,7 +117,8 @@ The first row is normal F16 rounding. Ten runs in a row give bit-identical resul
 
 Issue A
 - With one layer, the bias actually added is 0 for every thread and every row. Seen with matrices 32x16, 32x32, 64x16
-  and 64x64 (rows x columns); not seen with 16x16, 16x32 and 16x64.
+  and 64x64 (rows x columns); not seen with 16x16, 16x32 and 16x64
+  (with the default wave size).
 - In the network, setting the hidden-layer biases to 0 on the CPU gives the GPU output back, to F16 precision.
 - The DXIL is correct: the bias constants are in the `linAlgMatVecMulAdd` call. The loss happens in the driver.
 
