@@ -11,17 +11,35 @@ Both give plausible wrong values: no NaN, no error message, no device removal.
 - **Issue B: a bias added after `Multiply` is scrambled** when the result feeds a second matrix-vector product.
   The error repeats every 32 threads (every 64 with `[WaveSize(64)]`).
 
-**Rule that avoids both:** pass the bias to `MultiplyAdd`, and read it from a buffer or a constant buffer.
-With `[WaveSize(64)]`, the input vector must not be a compile-time constant either: see [WaveSize](#wavesize).
+## Workarounds
+
+**One rule avoids both: pass the bias to `MultiplyAdd`, and read it from a buffer or a constant buffer.**
+Verified on RX 9060 XT, driver 26.20.12.04.
+
+| Bug | Workaround | Cost / notes |
+|---|---|---|
+| **A.** Constant bias ignored | Read the bias from a buffer or a constant buffer, never from a compile-time constant. If it must stay in the shader: `b[i] = BIAS[i] + (half)zero`, where `zero` is a 0 read from a constant buffer. | Buffer or constant buffer: no measurable cost. Constant + 0: same time with 32 and 64 neurons per layer, but 0.32 ms instead of 0.22 with 16 (one measurement). |
+| **B.** Bias added after `Multiply` scrambled | Replace `Multiply(W, x) + b` with `MultiplyAdd(W, x, b)`, with `b` read as for A (a constant `b` would trigger A). | No measurable cost. |
+| **A and B with `[WaveSize(64)]`** | Same rule, and the **input vector** must not be a compile-time constant either. Simplest: do not force `[WaveSize(64)]`. | With 64, checked on one layer only: see [WaveSize](#wavesize). |
+
+With the default wave size, these fixes were checked on a small network with 16, 32 and 64 neurons per layer: 0 pixels out of
+2,073,600 outside a 2 % tolerance.
+
+These do **not** fix issue B (output bit-identical to the wrong one):
+- `MultiplyAdd` with a zero bias, then + bias;
+- a bias read at an index that depends on the thread;
+- the addition done in FP32.
+
+The same API has two other bugs, a crash and wrong values with incomplete thread blocks:
+[their workarounds](https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue#workarounds).
+
+## Tested configuration
 
 Tested on: Radeon RX 9060 XT (RDNA4, 0x7590), AMD Software 26.20.12.04 (driver 32.0.32012.4004),
 Agility SDK 1.621.0, DXC 1.10.2611, Windows 11 (build 26300).
 
 Scope: seen with AMD's Windows driver. Linux is not tested: there, D3D12 programs go through vkd3d-proton and usually the
 Mesa RADV driver, which has a different shader compiler, so the result may differ.
-
-Two earlier issues with the same API (F16 matrix with F32 result, incomplete thread blocks) are in a separate repository:
-https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue
 
 Issue B may be the same as a problem independently reported to AMD: a thread-scope `Multiply` result with its 8-element halves
 swapped between lanes 16 apart, when it also feeds a second `Multiply`
@@ -136,18 +154,6 @@ Issue B
 - The exact place in the driver. The rule for issue B is deduced from the outputs, not read in the driver's code.
 - The row count where issue A starts, between 16 and 32. Only 16, 32 and 64 were tested.
 - Whether wave scope, FP8 matrices, Vulkan or Linux drivers are affected.
-
-## Workarounds
-
-Correct at L = 16, 32 and 64 (0 pixels out of 2,073,600 outside a 2 % tolerance):
-- the bias passed to `MultiplyAdd` and read from a buffer or a constant buffer;
-- if the bias must stay in the shader: `b[i] = BIAS[i] + (half)zero`, where `zero` is a 0 read from a constant buffer,
-  still passed to `MultiplyAdd`.
-
-These do **not** fix issue B (output bit-identical to the wrong one):
-- `MultiplyAdd` with a zero bias, then + bias;
-- a bias read at an index that depends on the thread;
-- the addition done in FP32.
 
 ## Limits
 

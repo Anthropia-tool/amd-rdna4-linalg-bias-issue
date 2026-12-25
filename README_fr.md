@@ -12,17 +12,35 @@ périphérique.
 - **Anomalie B : un biais ajouté après `Multiply` est mélangé** quand le résultat entre dans un second produit
   matrice × vecteur. L'erreur se répète tous les 32 threads (tous les 64 avec `[WaveSize(64)]`).
 
-**Règle qui évite les deux :** donner le biais à `MultiplyAdd`, et le lire dans un tampon ou un constant buffer.
-Avec `[WaveSize(64)]`, le vecteur d'entrée ne doit pas non plus être une constante de compilation : voir [WaveSize](#wavesize).
+## Contournements
+
+**Une seule règle évite les deux : donner le biais à `MultiplyAdd`, et le lire dans un tampon ou un constant buffer.**
+Vérifié sur RX 9060 XT, pilote 26.20.12.04.
+
+| Bug | Contournement | Coût / remarques |
+|---|---|---|
+| **A.** Biais constant ignoré | Lire le biais dans un tampon ou un constant buffer, jamais dans une constante de compilation. S'il doit rester dans le shader : `b[i] = BIAS[i] + (half)zero`, où `zero` est un 0 lu dans un constant buffer. | Tampon ou constant buffer : aucun coût mesurable. Constante + 0 : même temps avec 32 et 64 neurones par couche, mais 0,32 ms au lieu de 0,22 avec 16 (une seule mesure). |
+| **B.** Biais ajouté après `Multiply` mélangé | Remplacer `Multiply(W, x) + b` par `MultiplyAdd(W, x, b)`, avec `b` lu comme pour A (un `b` constant déclencherait A). | Aucun coût mesurable. |
+| **A et B avec `[WaveSize(64)]`** | Même règle, et le **vecteur d'entrée** ne doit pas non plus être une constante de compilation. Le plus simple : ne pas forcer `[WaveSize(64)]`. | Avec 64, vérifié sur une seule couche : voir [WaveSize](#wavesize). |
+
+Avec la taille de vague par défaut, ces corrections ont été vérifiées sur un petit réseau de 16, 32 et 64 neurones par couche :
+0 pixel sur 2 073 600 hors d'une tolérance de 2 %.
+
+Ces essais ne corrigent **pas** l'anomalie B (sortie identique bit à bit à la sortie fausse) :
+- `MultiplyAdd` avec un biais nul, puis + biais ;
+- un biais lu à un indice qui dépend du thread ;
+- l'addition faite en FP32.
+
+La même API a deux autres bugs, un plantage et des valeurs fausses avec des blocs de threads incomplets :
+[leurs contournements](https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue#workarounds) (en anglais).
+
+## Configuration testée
 
 Testé sur : Radeon RX 9060 XT (RDNA4, 0x7590), AMD Software 26.20.12.04 (pilote 32.0.32012.4004),
 Agility SDK 1.621.0, DXC 1.10.2611, Windows 11 (build 26300).
 
 Portée : constaté avec le pilote Windows d'AMD. Linux n'est pas testé : les programmes D3D12 y passent par vkd3d-proton et,
 le plus souvent, par le pilote Mesa RADV, dont le compilateur de shaders est différent ; le résultat peut donc changer.
-
-Deux défauts plus anciens de la même API (matrice F16 avec résultat F32, blocs de threads incomplets) sont dans un autre dépôt :
-https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue
 
 L'anomalie B est peut-être la même qu'un problème signalé à AMD de façon indépendante : le résultat d'un `Multiply` de portée
 Thread revient avec ses moitiés de 8 éléments échangées entre des lanes distantes de 16, quand il alimente aussi un second
@@ -98,7 +116,7 @@ constante » : on lui ajoute un 0 lu dans un constant buffer. Avec 32, les deux 
 
 Dans les deux cas, chaque bloc de 16 threads reçoit une tranche de 256 / (taille de vague) composantes.
 
-Avec 64, la parade n'a été vérifiée que sur une couche : biais **et entrée** inconnus du compilateur, biais donné à `MultiplyAdd`.
+Avec 64, le contournement n'a été vérifié que sur une couche : biais **et entrée** inconnus du compilateur, biais donné à `MultiplyAdd`.
 Une chaîne sans aucune constante n'a pas été testée.
 
 ## Effet sur un petit réseau
@@ -141,18 +159,6 @@ Anomalie B
 - L'endroit exact dans le pilote. La règle de l'anomalie B est déduite des sorties, pas lue dans le code du pilote.
 - Le nombre de lignes où commence l'anomalie A, entre 16 et 32. Seuls 16, 32 et 64 ont été testés.
 - Si la portée Wave, les matrices FP8, Vulkan ou les pilotes Linux sont touchés.
-
-## Parades
-
-Justes à L = 16, 32 et 64 (0 pixel sur 2 073 600 hors d'une tolérance de 2 %) :
-- le biais donné à `MultiplyAdd` et lu dans un tampon ou un constant buffer ;
-- si le biais doit rester dans le shader : `b[i] = BIAS[i] + (half)zero`, où `zero` est un 0 lu dans un constant buffer,
-  toujours donné à `MultiplyAdd`.
-
-Celles-ci ne corrigent **pas** l'anomalie B (sortie identique bit à bit à la sortie fausse) :
-- `MultiplyAdd` avec un biais nul, puis + biais ;
-- un biais lu à un indice qui dépend du thread ;
-- l'addition faite en FP32.
 
 ## Limites
 
