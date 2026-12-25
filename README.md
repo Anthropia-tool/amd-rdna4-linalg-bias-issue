@@ -33,6 +33,11 @@ These do **not** fix issue B (output bit-identical to the wrong one):
 The same API has two other bugs, a crash and wrong values with incomplete thread blocks:
 [their workarounds](https://github.com/Anthropia-tool/amd-rdna4-linalg-thread-issue#workarounds).
 
+## Link with Intel TSNC
+
+- We rewrote the decoder of Intel's TSNC SDK with LinAlg. It gives correct results only with the workarounds above.
+- TSNC itself does not use LinAlg today, so it is not affected. It would be if it switched to LinAlg.
+
 ## Tested configuration
 
 Tested on: Radeon RX 9060 XT (RDNA4, 0x7590), AMD Software 26.20.12.04 (driver 32.0.32012.4004),
