@@ -1,8 +1,6 @@
 SM 6.10 LinAlg: two silent bias issues on AMD RDNA4
 ===================================================
 
-(Version française : [README_fr.md](README_fr.md))
-
 Minimal repro for two driver issues with the retail HLSL LinAlg Matrix API (`dx/linalg.h`, `MatrixScope::Thread`), all F16.
 Both give plausible wrong values: no NaN, no error message, no device removal.
 
