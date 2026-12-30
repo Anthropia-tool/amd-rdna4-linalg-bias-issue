@@ -118,8 +118,14 @@ adds a 0 read from a constant buffer to it. With 32, both give the same results.
 
 In both cases, each block of 16 threads receives one slice of 256 / (wave size) components.
 
-With 64, the workaround was checked on one layer only: bias **and input** unknown to the compiler, bias passed to `MultiplyAdd`.
-A chain without any constant was not tested.
+**Chain without any constant (added 30/12):** input and both biases read from buffers, second layer `MultiplyAdd(W, y, b2)` in both runs, only the first layer changed. Wrong values out of 1024:
+
+| first layer | no attribute (32) | `[WaveSize(32)]` | `[WaveSize(64)]` |
+|---|---:|---:|---:|
+| `MultiplyAdd(W, z, b1)` | 0 | 0 | 0 |
+| `Multiply(W, z) + b1` | 992 | 992 | 1024 |
+
+So the workaround (bias from a buffer, passed to `MultiplyAdd`) also holds at Wave64, and issue B appears without issue A, with the same slices as above. Repeated with `b2 = 1..16` and 10 runs per case: identical results.
 
 ## Effect on a small network
 
